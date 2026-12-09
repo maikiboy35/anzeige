@@ -68,19 +68,19 @@
     height: 100%;
     padding: 2.6vh 2.4vw;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 0.75fr 1fr 1fr;
     grid-template-rows: auto 1fr;
-    gap: 2.2vh 1.8vw;
+    gap: 1.8vh 1.6vw;
   }
 
   /* Kopfzeile: Uhr, Datum, KW */
   .head {
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: start;
-    gap: 2vw;
+    display: flex;
+    justify-content: center;
   }
+  .side { display: flex; flex-direction: column; gap: 1.8vh; min-height: 0; }
+  .side .mini { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .head-center { display: flex; flex-direction: column; align-items: center; text-align: center; }
 
   /* Kleine Eck-Anzeigen */
@@ -90,11 +90,8 @@
     box-shadow: var(--shadow);
     padding: 1.8vh 1.4vw;
     width: 100%;
-    align-self: stretch;
     transition: background 1.5s ease;
   }
-  .mini.left { justify-self: start; }
-  .mini.right { justify-self: end; text-align: right; }
   .mini-title { font-size: 2.4vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
   .mini-main { font-size: 3.8vh; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 0.6vh; line-height: 1.15; }
   .mini-sub { font-size: 2.6vh; margin-top: 0.3vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -109,13 +106,13 @@
   .mini-main.small { font-size: 3.3vh; }
   .clock {
     font-weight: 800;
-    font-size: 25vh;
-    line-height: 0.88;
+    font-size: 35vh;
+    line-height: 0.86;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
   .clock .sec { font-size: 0.28em; font-weight: 600; color: var(--muted); margin-left: 0.12em; }
-  .head-right { display: flex; align-items: center; justify-content: center; gap: 1.4vw; margin-top: 0.8vh; }
+  .head-right { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.8vh 1.4vw; margin-top: 0.6vh; }
   .date { font-size: 4.4vh; font-weight: 800; }
   .week {
     display: inline-block;
@@ -177,7 +174,6 @@
 
   /* Fest-Banner unter Datum/KW */
   .fest {
-    margin-top: 1vh;
     font-size: 2.8vh;
     font-weight: 800;
     color: var(--accent);
@@ -197,6 +193,8 @@
   body[data-fest="ostern"] { --bg-top: #eee8fb; --accent: #7354c4; --accent-soft: rgba(115, 84, 196, 0.10); --tile-today: rgba(115, 84, 196, 0.10); }
   body.dark[data-fest="ostern"] { --bg-top: #1c1830; --accent: #b9a3f5; --accent-soft: rgba(185, 163, 245, 0.14); --tile-today: rgba(185, 163, 245, 0.14); }
   body[data-fest="geburtstag"] { --bg-top: #fbe5ef; --accent: #c93f7e; --accent-soft: rgba(201, 63, 126, 0.10); --tile-today: rgba(201, 63, 126, 0.10); }
+  body[data-fest="valentin"] { --bg-top: #fbe3e6; --accent: #d02f4f; --accent-soft: rgba(208, 47, 79, 0.10); --tile-today: rgba(208, 47, 79, 0.10); }
+  body.dark[data-fest="valentin"] { --bg-top: #2b1219; --accent: #ff8a9f; --accent-soft: rgba(255, 138, 159, 0.14); --tile-today: rgba(255, 138, 159, 0.14); }
   body.dark[data-fest="geburtstag"] { --bg-top: #2a1422; --accent: #f38fbf; --accent-soft: rgba(243, 143, 191, 0.14); --tile-today: rgba(243, 143, 191, 0.14); }
 
   /* Dekoration (Schnee, Ballons, Funken …) hinter den Karten */
@@ -213,11 +211,10 @@
   /* Hochformat: Orte untereinander */
   @media (orientation: portrait) {
     .screen { grid-template-columns: 1fr; grid-template-rows: auto 1fr 1fr; }
-    .head { grid-template-columns: 1fr 1fr; }
-    .head-center { grid-column: 1 / -1; grid-row: 1; }
-    .head-right { flex-direction: column; gap: 0.8vh; }
-    .mini { max-width: none; }
-    .clock { font-size: 14vh; }
+    .screen { grid-template-rows: auto auto 1fr 1fr; }
+    .side { flex-direction: row; }
+    .head-right { flex-direction: column; }
+    .clock { font-size: 18vh; }
   }
 </style>
 </head>
@@ -225,17 +222,19 @@
 <div id="deko" aria-hidden="true"></div>
 <div class="screen">
   <header class="head">
-    <div class="mini left" id="klima"></div>
     <div class="head-center">
       <div class="clock"><span id="hm">--:--</span><span class="sec" id="sec">--</span></div>
       <div class="head-right">
         <div class="date" id="date">&nbsp;</div>
         <div class="week" id="week">KW --</div>
+        <div class="fest" id="fest" hidden></div>
       </div>
-      <div class="fest" id="fest" hidden></div>
     </div>
-    <div class="mini right" id="zug"><div class="mini-title">🚆 Fahrplan</div><div class="mini-sub">wird geladen …</div></div>
   </header>
+  <aside class="side">
+    <div class="mini" id="klima"></div>
+    <div class="mini" id="zug"><div class="mini-title">🚆 Fahrplan</div><div class="mini-sub">wird geladen …</div></div>
+  </aside>
   <section class="card" id="card-0"><div class="loading">Wetter wird geladen …</div></section>
   <section class="card" id="card-1"><div class="loading">Wetter wird geladen …</div></section>
 </div>
@@ -298,6 +297,7 @@
       { d: plus(-1),    theme: "ostern",      gruss: "🐣 Morgen ist Ostern!" },
       { d: o,           theme: "ostern",      gruss: "🐣 Frohe Ostern!" },
       { d: plus(1),     theme: "ostern",      gruss: "🐰 Frohe Ostern!" },
+      { d: fix(2, 14),  theme: "valentin",    gruss: "❤️ Happy Valentinstag!" },
       { d: fix(5, 1),   theme: "feiertag",    gruss: "🌷 Heute ist Tag der Arbeit" },
       { d: plus(39),    theme: "feiertag",    gruss: "☁️ Heute ist Christi Himmelfahrt" },
       { d: plus(49),    theme: "feiertag",    gruss: "🕊️ Frohe Pfingsten!" },
@@ -359,7 +359,8 @@
     advent:      { items: ["❄️", "❅"], n: 8, dir: "fall" },
     silvester:   { items: ["✨", "🎆", "🎇", "⭐"], n: 14, dir: "rise" },
     ostern:      { items: ["🥚", "🐣", "🌷", "🐰"], n: 12, dir: "fall" },
-    geburtstag:  { items: ["🎈", "🎉", "🎊", "🎈"], n: 16, dir: "rise" }
+    geburtstag:  { items: ["🎈", "🎉", "🎊", "🎈"], n: 16, dir: "rise" },
+    valentin:    { items: ["❤️", "💕", "💗", "💖"], n: 16, dir: "rise" }
   };
 
   function renderDeko(theme) {
@@ -736,8 +737,8 @@
       return { farbe: "y", text: "Lieber später lüften", grund: "draußen feuchter als drinnen" };
     }
     if (t >= 25) return { farbe: "y", text: "Besser morgens/abends", grund: "draußen zu warm" };
-    if (t < 0) return { farbe: "g", text: "Kurz stoßlüften 🪟", grund: "3–5 Min reichen bei Frost" };
-    return { farbe: "g", text: "Jetzt gut zum Lüften 🪟", grund: t < 10 ? "5–10 Min stoßlüften" : "10–15 Min stoßlüften" };
+    if (t < 0) return { farbe: "g", text: "Kurz stoßlüften", grund: "3–5 Min reichen bei Frost" };
+    return { farbe: "g", text: "Jetzt gut zum Lüften", grund: t < 10 ? "5–10 Min stoßlüften" : "10–15 Min stoßlüften" };
   }
 
   function renderLueften() {
