@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anzeige</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Tag (hell) */
+  :root {
+    --bg-top: #e3eef8;
+    --bg-bottom: #f5f1e8;
+    --card: #ffffff;
+    --tile: #f8f6f1;
+    --tile-today: rgba(47, 120, 196, 0.10);
+    --text: #23303d;
+    --muted: #6b7684;
+    --line: #ebe5d8;
+    --accent: #2f78c4;
+    --accent-soft: rgba(47, 120, 196, 0.10);
+    --warm: #d97d1e;
+    --cold: #2f78c4;
+    --shadow: 0 1px 2px rgba(35, 48, 61, 0.05), 0 6px 20px rgba(35, 48, 61, 0.06);
+  }
+  /* Nacht (dunkel) – schaltet automatisch bei Sonnenuntergang um */
+  body.dark {
+    --bg-top: #0f1a26;
+    --bg-bottom: #0a1118;
+    --card: #162230;
+    --tile: #1c2a39;
+    --tile-today: rgba(111, 177, 240, 0.14);
+    --text: #e4ebf2;
+    --muted: #8d9cad;
+    --line: #253446;
+    --accent: #79b6f2;
+    --accent-soft: rgba(121, 182, 242, 0.13);
+    --warm: #f0a65a;
+    --cold: #79b6f2;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 60%);
+    background-attachment: fixed;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: none;
+    transition: background 1.5s ease, color 1.5s ease;
+  }
+  .screen {
+    height: 100%;
+    padding: 2.6vh 2.4vw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 2.2vh 1.8vw;
+  }
+
+  /* Kopfzeile: Uhr, Datum, KW */
+  .head {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .clock {
+    font-weight: 800;
+    font-size: 23vh;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock .sec { font-size: 0.32em; font-weight: 600; color: var(--muted); margin-left: 0.12em; }
+  .head-right { display: flex; align-items: center; justify-content: center; gap: 1.4vw; margin-top: 0.8vh; }
+  .date { font-size: 4.4vh; font-weight: 800; }
+  .week {
+    display: inline-block;
+    font-size: 3vh;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.4vh 1.2vw;
+    border-radius: 999px;
+  }
+
+  /* Ortskarten */
+  .card {
+    background: var(--card);
+    border-radius: 2.4vh;
+    box-shadow: var(--shadow);
+    padding: 2.2vh 1.8vw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8vh;
+    min-height: 0;
+    transition: background 1.5s ease;
+  }
+  .place { font-size: 2.8vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+  .now { display: flex; align-items: center; gap: 1.4vw; }
+  .now-icon { font-size: 10vh; line-height: 1; }
+  .now-temp { font-size: 10vh; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .now-desc { font-size: 3vh; font-weight: 800; }
+  .now-sub { font-size: 2.3vh; color: var(--muted); font-weight: 600; margin-top: 0.3vh; }
+  .max { color: var(--warm); }
+  .min { color: var(--cold); margin-left: 0.4vw; }
+
+  .facts {
+    display: flex;
+    justify-content: space-between;
+    font-size: 2.3vh;
+    font-weight: 700;
+    padding: 1.2vh 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .facts span { color: var(--muted); font-weight: 600; margin-right: 0.3vw; }
+
+  .hours { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; }
+  .hour-time { font-size: 2.1vh; color: var(--muted); font-weight: 700; }
+  .hour-icon { font-size: 4.2vh; line-height: 1.25; }
+  .hour-temp { font-size: 2.8vh; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .rain { font-size: 1.8vh; color: var(--cold); font-weight: 700; min-height: 2.2vh; }
+
+  .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6vw; margin-top: auto; }
+  .day { text-align: center; padding: 1vh 0.3vw; border-radius: 1.5vh; background: var(--tile); transition: background 1.5s ease; }
+  .day.today { background: var(--tile-today); }
+  .day-name { font-size: 2.2vh; font-weight: 800; }
+  .day-icon { font-size: 4vh; line-height: 1.3; }
+  .day-temps { font-size: 2.3vh; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .loading { color: var(--muted); font-size: 2.6vh; margin: auto; }
+
+  .status { position: fixed; right: 2vw; bottom: 0.8vh; font-size: 1.6vh; color: var(--muted); }
+  .status.warn { color: #c2611f; font-weight: 700; }
+
+  /* Hochformat: Orte untereinander */
+  @media (orientation: portrait) {
+    .screen { grid-template-columns: 1fr; grid-template-rows: auto 1fr 1fr; }
+    .head-right { flex-direction: column; gap: 0.8vh; }
+    .clock { font-size: 14vh; }
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="head">
+    <div class="clock"><span id="hm">--:--</span><span class="sec" id="sec">--</span></div>
+    <div class="head-right">
+      <div class="date" id="date">&nbsp;</div>
+      <div class="week" id="week">KW --</div>
+    </div>
+  </header>
+  <section class="card" id="card-0"><div class="loading">Wetter wird geladen …</div></section>
+  <section class="card" id="card-1"><div class="loading">Wetter wird geladen …</div></section>
+</div>
+<div class="status" id="status"></div>
+
+<script>
+  // ===================== Einstellungen =====================
+  const ORTE = [
+    { name: "Straubing",  lat: 48.8817, lon: 12.5739 },
+    { name: "Mainz",      lat: 49.9929, lon: 8.2473 }
+  ];
+  const WETTER_ALLE_MINUTEN = 15;   // Wetter neu holen
+  const UPDATE_CHECK_MINUTEN = 5;   // prüfen, ob es eine neue Version der Seite gibt
+  // =========================================================
+
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, "0");
+  const deg = (v) => Math.round(v) + "°";
+  const hhmm = (iso) => iso.slice(11, 16);
+  const timeOf = (ms) => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+
+  // ---------- Uhr, Datum, Kalenderwoche ----------
+  function isoWeek(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
+  }
+
+  function tick() {
+    const now = new Date();
+    $("hm").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    $("sec").textContent = pad(now.getSeconds());
+    $("date").textContent = now.toLocaleDateString("de-DE", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+    $("week").textContent = "KW " + isoWeek(now);
+    updateTheme(now);
+  }
+
+  // ---------- Tag/Nacht nach echtem Sonnenauf- und -untergang ----------
+  let sun = null; // { rise: "HH:MM", set: "HH:MM" } vom ersten Ort
+
+  function updateTheme(now) {
+    const nowStr = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    const isDay = sun
+      ? nowStr >= sun.rise && nowStr < sun.set
+      : now.getHours() >= 7 && now.getHours() < 19; // Ersatz, solange kein Wetter da ist
+    document.body.classList.toggle("dark", !isDay);
+  }
+
+  tick();
+  setInterval(tick, 1000);
+
+  // ---------- Wetter (Open-Meteo, kostenlos, ohne Schlüssel) ----------
+  const WMO = {
+    0: ["Klar", "☀️", "🌙"], 1: ["Überwiegend klar", "🌤️", "🌙"], 2: ["Teils bewölkt", "⛅", "☁️"],
+    3: ["Bedeckt", "☁️", "☁️"], 45: ["Nebel", "🌫️", "🌫️"], 48: ["Reifnebel", "🌫️", "🌫️"],
+    51: ["Leichter Niesel", "🌦️", "🌧️"], 53: ["Nieselregen", "🌦️", "🌧️"], 55: ["Starker Niesel", "🌧️", "🌧️"],
+    56: ["Gefrierender Niesel", "🌧️", "🌧️"], 57: ["Gefrierender Niesel", "🌧️", "🌧️"],
+    61: ["Leichter Regen", "🌦️", "🌧️"], 63: ["Regen", "🌧️", "🌧️"], 65: ["Starker Regen", "🌧️", "🌧️"],
+    66: ["Gefrierender Regen", "🌧️", "🌧️"], 67: ["Gefrierender Regen", "🌧️", "🌧️"],
+    71: ["Leichter Schnee", "🌨️", "🌨️"], 73: ["Schneefall", "🌨️", "🌨️"], 75: ["Starker Schnee", "❄️", "❄️"],
+    77: ["Schneegriesel", "🌨️", "🌨️"], 80: ["Regenschauer", "🌦️", "🌧️"], 81: ["Regenschauer", "🌧️", "🌧️"],
+    82: ["Heftige Schauer", "⛈️", "⛈️"], 85: ["Schneeschauer", "🌨️", "🌨️"], 86: ["Starke Schneeschauer", "❄️", "❄️"],
+    95: ["Gewitter", "⛈️", "⛈️"], 96: ["Gewitter mit Hagel", "⛈️", "⛈️"], 99: ["Gewitter mit Hagel", "⛈️", "⛈️"]
+  };
+  const wmo = (code, isDay = 1) => {
+    const e = WMO[code] || ["Unbekannt", "🌡️", "🌡️"];
+    return { text: e[0], icon: isDay ? e[1] : e[2] };
+  };
+
+  function weatherUrl(o) {
+    return "https://api.open-meteo.com/v1/forecast"
+      + `?latitude=${o.lat}&longitude=${o.lon}`
+      + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day"
+      + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
+      + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
+      + "&timezone=Europe%2FBerlin&forecast_days=7";
+  }
+
+  function renderPlace(index, place, d) {
+    const c = d.current, dl = d.daily, hr = d.hourly;
+    const now = wmo(c.weather_code, c.is_day);
+
+    if (index === 0) {
+      sun = { rise: hhmm(dl.sunrise[0]), set: hhmm(dl.sunset[0]) };
+      updateTheme(new Date());
+    }
+
+    // Stunden: ab der nächsten vollen Stunde, alle 2 Stunden, 6 Werte
+    const n = new Date();
+    const key = `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}T${pad(n.getHours())}:00`;
+    let start = hr.time.findIndex((t) => t > key);
+    if (start < 0) start = 0;
+    let hours = "";
+    for (let i = 0; i < 6; i++) {
+      const k = start + i * 2;
+      if (k >= hr.time.length) break;
+      const w = wmo(hr.weather_code[k], hr.is_day[k]);
+      const p = hr.precipitation_probability[k];
+      hours += `<div>
+        <div class="hour-time">${hhmm(hr.time[k])}</div>
+        <div class="hour-icon">${w.icon}</div>
+        <div class="hour-temp">${deg(hr.temperature_2m[k])}</div>
+        <div class="rain">${p >= 20 ? "💧" + p + "%" : ""}</div>
+      </div>`;
+    }
+
+    let days = "";
+    for (let i = 0; i < Math.min(5, dl.time.length); i++) {
+      const date = new Date(dl.time[i] + "T12:00:00");
+      const name = i === 0 ? "Heute" : i === 1 ? "Morgen"
+        : date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "");
+      const w = wmo(dl.weather_code[i], 1);
+      const p = dl.precipitation_probability_max[i];
+      days += `<div class="day${i === 0 ? " today" : ""}">
+        <div class="day-name">${name}</div>
+        <div class="day-icon">${w.icon}</div>
+        <div class="day-temps"><span class="max">${deg(dl.temperature_2m_max[i])}</span><span class="min">${deg(dl.temperature_2m_min[i])}</span></div>
+        <div class="rain">${p >= 20 ? "💧" + p + "%" : ""}</div>
+      </div>`;
+    }
+
+    $("card-" + index).innerHTML = `
+      <div class="place">${place.name}</div>
+      <div class="now">
+        <div class="now-icon">${now.icon}</div>
+        <div class="now-temp">${deg(c.temperature_2m)}</div>
+        <div>
+          <div class="now-desc">${now.text}</div>
+          <div class="now-sub">Gefühlt ${deg(c.apparent_temperature)} ·
+            <span class="max">${deg(dl.temperature_2m_max[0])}</span><span class="min">${deg(dl.temperature_2m_min[0])}</span></div>
+        </div>
+      </div>
+      <div class="facts">
+        <div><span>Regen</span>${dl.precipitation_probability_max[0] ?? 0} %</div>
+        <div><span>Wind</span>${Math.round(c.wind_speed_10m)} km/h</div>
+        <div><span>↑</span>${hhmm(dl.sunrise[0])}</div>
+        <div><span>↓</span>${hhmm(dl.sunset[0])}</div>
+      </div>
+      <div class="hours">${hours}</div>
+      <div class="days">${days}</div>`;
+  }
+
+  // Letzte Daten merken, damit nach einem Neustart ohne WLAN trotzdem etwas da ist
+  const cacheKey = (o) => "wetter-" + o.name;
+  function loadCache(o) {
+    try { const raw = localStorage.getItem(cacheKey(o)); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function saveCache(o, data) {
+    try { localStorage.setItem(cacheKey(o), JSON.stringify({ data, at: Date.now() })); } catch (e) {}
+  }
+
+  function setStatus(text, warn) {
+    $("status").textContent = text;
+    $("status").classList.toggle("warn", !!warn);
+  }
+
+  async function updatePlace(o, i) {
+    try {
+      const res = await fetch(weatherUrl(o), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      renderPlace(i, o, data);
+      saveCache(o, data);
+      return null;
+    } catch (e) {
+      const cached = loadCache(o);
+      if (cached) { renderPlace(i, o, cached.data); return cached.at; }
+      $("card-" + i).innerHTML = `<div class="place">${o.name}</div><div class="loading">Wetter nicht verfügbar</div>`;
+      return 0;
+    }
+  }
+
+  async function updateWeather() {
+    const results = await Promise.all(ORTE.slice(0, 2).map(updatePlace));
+    const failed = results.filter((r) => r !== null);
+    if (failed.length === 0) {
+      setStatus("Wetter: Open-Meteo · aktualisiert " + timeOf(Date.now()));
+    } else {
+      const oldest = Math.min(...failed);
+      setStatus(oldest ? "Keine Verbindung – Wetter von " + timeOf(oldest) : "Keine Verbindung – WLAN prüfen", true);
+    }
+  }
+
+  // Sofort mit gespeicherten Daten starten, dann frisch laden
+  ORTE.slice(0, 2).forEach((o, i) => {
+    const cached = loadCache(o);
+    if (cached) { try { renderPlace(i, o, cached.data); } catch (e) {} }
+  });
+  updateWeather();
+  setInterval(updateWeather, WETTER_ALLE_MINUTEN * 60 * 1000);
+
+  // ---------- Automatisch neu laden, wenn die Seite auf GitHub geändert wurde ----------
+  let pageHash = null;
+  function hash(text) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return h;
+  }
+  async function checkForUpdate() {
+    if (location.protocol === "file:") return; // lokal geöffnet: nichts zu prüfen
+    try {
+      const res = await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const h = hash(await res.text());
+      if (pageHash === null) pageHash = h;
+      else if (h !== pageHash) location.reload();
+    } catch (e) { /* offline: später erneut versuchen */ }
+  }
+  checkForUpdate();
+  setInterval(checkForUpdate, UPDATE_CHECK_MINUTEN * 60 * 1000);
+
+  // Sicherheitsnetz: einmal pro Nacht komplett neu laden
+  setInterval(() => {
+    const n = new Date();
+    if (n.getHours() === 3 && n.getMinutes() === 0) location.reload();
+  }, 60 * 1000);
+</script>
+</body>
+</html>
