@@ -84,23 +84,29 @@
   /* Kleine Eck-Anzeigen */
   .mini {
     background: var(--card);
-    border-radius: 2vh;
+    border-radius: 2.2vh;
     box-shadow: var(--shadow);
-    padding: 1.3vh 1.2vw;
-    max-width: 25vw;
+    padding: 1.8vh 1.4vw;
+    width: 100%;
+    align-self: stretch;
     transition: background 1.5s ease;
   }
   .mini.left { justify-self: start; }
   .mini.right { justify-self: end; text-align: right; }
-  .mini-title { font-size: 1.8vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .mini-main { font-size: 3.2vh; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 0.3vh; }
-  .mini-sub { font-size: 2vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mini-title { font-size: 2.4vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .mini-main { font-size: 3.8vh; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 0.6vh; line-height: 1.15; }
+  .mini-sub { font-size: 2.6vh; margin-top: 0.3vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .ok { color: var(--ok); }
   .late { color: var(--late); }
   .cancelled { text-decoration: line-through; color: var(--muted); }
+  .dot { display: inline-block; width: 2.2vh; height: 2.2vh; border-radius: 50%; margin-right: 0.5vw; vertical-align: 0.15em; }
+  .dot.g { background: var(--ok); }
+  .dot.y { background: #d9a21b; }
+  .dot.r { background: var(--late); }
+  .mini-main.small { font-size: 3.3vh; }
   .clock {
     font-weight: 800;
-    font-size: 23vh;
+    font-size: 20vh;
     line-height: 0.9;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -205,17 +211,20 @@
     { name: "Mainz",      lat: 49.9929, lon: 8.2473 }
   ];
   const ZUG = {
-    von: "Straubing",          // Abfahrtshaltestelle
-    nach: "Regensburg Hbf",    // Richtung
-    linie: "RE 50",            // gewünschte Linie (leer lassen = alle Richtung Regensburg)
-    alleSekunden: 60           // Fahrplan neu holen
+    von:  { name: "Straubing",      lat: 48.8759, lon: 12.5808 },  // Bahnhof Straubing
+    nach: { name: "Regensburg Hbf", lat: 49.0116, lon: 12.0998 },  // Regensburg Hbf
+    linie: "RE 50",            // bevorzugte Linie (auch als Ersatzbus)
+    alleSekunden: 120          // Fahrplan neu holen (Transitous bittet um sparsame Abfragen)
   };
-  const RAUM = "Wohnzimmer";
+  const INNEN = { temp: 21, feuchte: 55 };  // angenommenes Raumklima für die Lüftungsampel
   const WETTER_ALLE_MINUTEN = 15;   // Wetter neu holen
   const UPDATE_CHECK_MINUTEN = 5;   // prüfen, ob es eine neue Version der Seite gibt
   // =========================================================
 
+  let aussen = null;   // aktuelles Wetter am ersten Ort (für die Lüftungsampel)
+  let luft = null;     // Luftqualität { aqi, pm25 }
   const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
   const deg = (v) => Math.round(v) + "°";
   const hhmm = (iso) => iso.slice(11, 16);
@@ -276,7 +285,7 @@
   function weatherUrl(o) {
     return "https://api.open-meteo.com/v1/forecast"
       + `?latitude=${o.lat}&longitude=${o.lon}`
-      + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day"
+      + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day"
       + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
       + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
       + "&timezone=Europe%2FBerlin&forecast_days=7";
@@ -289,6 +298,8 @@
     if (index === 0) {
       sun = { rise: hhmm(dl.sunrise[0]), set: hhmm(dl.sunset[0]) };
       updateTheme(new Date());
+      aussen = c;
+      renderLueften();
     }
 
     // Stunden: ab der nächsten vollen Stunde, alle 2 Stunden, 6 Werte
@@ -380,6 +391,7 @@
   let lastWeatherUpdate = 0;
   async function updateWeather() {
     lastWeatherUpdate = Date.now();
+    updateAirQuality();
     const results = await Promise.all(ORTE.slice(0, 2).map(updatePlace));
     const failed = results.filter((r) => r !== null);
     if (failed.length === 0) {
@@ -398,52 +410,54 @@
   updateWeather();
   setInterval(updateWeather, WETTER_ALLE_MINUTEN * 60 * 1000);
 
-  // ---------- Nächster Zug (DB-Fahrplan über transport.rest, kostenlos, ohne Schlüssel) ----------
-  const FAHRPLAN_API = "https://v6.db.transport.rest";
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // ---------- Nächste Verbindung (Transitous: offener, kostenloser Fahrplandienst) ----------
+  const TRANSIT_API = "https://api.transitous.org";
+  const PLAN_VERSIONEN = ["v5", "v4", "v3", "v2", "v1"]; // die erste, die antwortet, wird gemerkt
   const kurz = (name) => String(name).replace(/\s*Hbf$/i, "");
   const uhr = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
   const norm = (t) => String(t || "").replace(/\s+/g, "").toUpperCase();
 
-  async function stationId(query) {
-    const key = "station-" + query;
-    try { const c = localStorage.getItem(key); if (c) return c; } catch (e) {}
-    const r = await fetch(`${FAHRPLAN_API}/locations?query=${encodeURIComponent(query)}&results=1&poi=false&addresses=false`);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const list = await r.json();
-    const id = list[0] && list[0].id;
-    if (!id) throw new Error("Haltestelle nicht gefunden");
-    try { localStorage.setItem(key, id); } catch (e) {}
-    return id;
-  }
-
-  // Verbindungen (statt reiner Abfahrten), damit auch Schienenersatzverkehr mit
-  // eigener Bushaltestelle gefunden wird – inklusive Ankunft in Regensburg.
-  let journeys = [];
+  let itineraries = [];
   let trainError = null;
 
-  const realLegs = (j) => (j.legs || []).filter((l) => !l.walking);
-  const legName = (l) => (l.line && l.line.name) || "";
+  const rideLegs = (it) => (it.legs || []).filter((l) => l.mode && l.mode !== "WALK");
+  const legName = (l) => l.routeShortName || l.displayName || l.tripShortName || l.routeLongName || "";
+
+  async function fetchPlan() {
+    const q = `fromPlace=${ZUG.von.lat},${ZUG.von.lon}&toPlace=${ZUG.nach.lat},${ZUG.nach.lon}`
+      + `&time=${encodeURIComponent(new Date().toISOString())}`;
+    let versions = PLAN_VERSIONEN;
+    try { const v = localStorage.getItem("transit-version"); if (v) versions = [v, ...PLAN_VERSIONEN.filter((x) => x !== v)]; } catch (e) {}
+    let lastError = "keine Antwort";
+    for (const v of versions) {
+      try {
+        const r = await fetch(`${TRANSIT_API}/api/${v}/plan?${q}`, { cache: "no-store" });
+        if (r.status === 404) { lastError = "404"; continue; }
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const body = await r.json();
+        try { localStorage.setItem("transit-version", v); } catch (e) {}
+        return body.itineraries || [];
+      } catch (e) {
+        lastError = e.message;
+        if (!/404/.test(e.message)) break;
+      }
+    }
+    throw new Error(lastError);
+  }
 
   async function updateTrain() {
     try {
-      const [from, to] = await Promise.all([stationId(ZUG.von), stationId(ZUG.nach)]);
-      const r = await fetch(`${FAHRPLAN_API}/journeys?from=${from}&to=${to}&results=6&stopovers=false&remarks=false`, { cache: "no-store" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const body = await r.json();
-      const list = (body.journeys || []).filter((j) => realLegs(j).length > 0);
-
-      // Bevorzugt: RE 50 (auch als Ersatzbus), sonst alles mit „SEV“, sonst jede Verbindung
+      const list = (await fetchPlan()).filter((it) => rideLegs(it).length > 0);
       const want = norm(ZUG.linie);
-      const isLine = (j) => want && realLegs(j).some((l) => norm(legName(l)).includes(want));
-      const isSev = (j) => realLegs(j).some((l) => norm(legName(l)).includes("SEV"));
-      let chosen = list.filter(isLine);
-      if (!chosen.length) chosen = list.filter(isSev);
+      const hasLine = (it) => want && rideLegs(it).some((l) => norm(legName(l)).includes(want));
+      const hasSev = (it) => rideLegs(it).some((l) => /SEV|ERSATZ/.test(norm(legName(l) + " " + (l.headsign || ""))));
+      let chosen = list.filter(hasLine);
+      if (!chosen.length) chosen = list.filter(hasSev);
       if (!chosen.length) chosen = list;
-      journeys = chosen;
+      itineraries = chosen;
       trainError = null;
     } catch (e) {
-      trainError = "Fahrplan gerade nicht erreichbar";
+      trainError = "Fahrplan nicht erreichbar (" + e.message + ")";
     }
     renderTrain();
   }
@@ -451,53 +465,49 @@
   function renderTrain() {
     const el = $("zug");
     const now = Date.now();
-    const depTime = (j) => { const l = realLegs(j)[0]; return new Date(l.departure || l.plannedDeparture).getTime(); };
-    const next = journeys.filter((j) => depTime(j) > now - 30000).slice(0, 2);
+    const depTime = (it) => new Date(rideLegs(it)[0].startTime).getTime();
+    const next = itineraries.filter((it) => depTime(it) > now - 30000).slice(0, 2);
+    const fallbackTitle = `🚆 ${esc(ZUG.linie || "Zug")} → ${esc(kurz(ZUG.nach.name))}`;
 
     if (!next.length) {
-      el.innerHTML = `<div class="mini-title">🚆 ${esc(ZUG.linie || "Zug")} → ${esc(kurz(ZUG.nach))}</div>
+      el.innerHTML = `<div class="mini-title">${fallbackTitle}</div>
         <div class="mini-sub">${trainError ? esc(trainError) : "Keine Verbindung in den nächsten Stunden"}</div>`;
       return;
     }
 
-    const delay = (sec) => {
-      if (typeof sec !== "number") return "";
-      const m = Math.round(sec / 60);
-      return m > 0 ? ` <span class="late">+${m}</span>` : "";
-    };
-    const describe = (j) => {
-      const legs = realLegs(j);
+    const minutesLate = (actual, planned) => Math.round((new Date(actual) - new Date(planned || actual)) / 60000);
+    const late = (m) => (m > 0 ? ` <span class="late">+${m}</span>` : "");
+    const describe = (it) => {
+      const legs = rideLegs(it);
       const first = legs[0], last = legs[legs.length - 1];
-      const cancelled = legs.some((l) => l.cancelled);
       return {
-        first, last, cancelled,
-        dep: new Date(first.plannedDeparture || first.departure),
-        arr: new Date(last.plannedArrival || last.arrival),
-        depDelay: first.departureDelay,
-        arrDelay: last.arrivalDelay,
-        isBus: first.line && first.line.mode === "bus",
+        first,
+        dep: new Date(first.scheduledStartTime || first.startTime),
+        arr: new Date(last.scheduledEndTime || last.endTime),
+        depLate: minutesLate(first.startTime, first.scheduledStartTime),
+        arrLate: minutesLate(last.endTime, last.scheduledEndTime),
+        cancelled: !!(it.cancelled || legs.some((l) => l.cancelled)),
+        isBus: /BUS|COACH/.test(String(first.mode)),
         name: legName(first) || ZUG.linie,
-        platform: first.departurePlatform || first.plannedDeparturePlatform,
+        track: first.from && (first.from.track || first.from.scheduledTrack),
+        stop: first.from && first.from.name,
         changes: legs.length - 1
       };
     };
 
     const a = describe(next[0]);
     const mins = Math.max(0, Math.round((depTime(next[0]) - now) / 60000));
-    const times = `${uhr(a.dep)}${delay(a.depDelay)} → ${uhr(a.arr)}${delay(a.arrDelay)}`;
     let sub = a.cancelled ? '<span class="late">fällt aus</span>' : (mins === 0 ? "jetzt" : "in " + mins + " Min");
-    if (a.platform) sub += " · Gleis " + esc(a.platform);
+    if (a.track) sub += " · Gleis " + esc(a.track);
     if (a.changes > 0) sub += " · " + a.changes + "× umsteigen";
 
-    let html = `<div class="mini-title">${a.isBus ? "🚌" : "🚆"} ${esc(a.name)} → ${esc(kurz(ZUG.nach))}</div>
-      <div class="mini-main"><span class="${a.cancelled ? "cancelled" : ""}">${times}</span></div>
+    let html = `<div class="mini-title">${a.isBus ? "🚌" : "🚆"} ${esc(a.name)} → ${esc(kurz(ZUG.nach.name))}</div>
+      <div class="mini-main"><span class="${a.cancelled ? "cancelled" : ""}">${uhr(a.dep)}${late(a.depLate)} → ${uhr(a.arr)}${late(a.arrLate)}</span></div>
       <div class="mini-sub">${sub}</div>`;
-    if (a.isBus && a.first.origin && a.first.origin.name) {
-      html += `<div class="mini-sub">ab ${esc(a.first.origin.name)}</div>`;
-    }
+    if (a.isBus && a.stop) html += `<div class="mini-sub">ab ${esc(a.stop)}</div>`;
     if (next[1]) {
       const b = describe(next[1]);
-      html += `<div class="mini-sub">danach ${uhr(b.dep)}${delay(b.depDelay)} → ${uhr(b.arr)}${b.cancelled ? ' <span class="late">fällt aus</span>' : ""}</div>`;
+      html += `<div class="mini-sub">danach ${uhr(b.dep)}${late(b.depLate)} → ${uhr(b.arr)}${b.cancelled ? ' <span class="late">fällt aus</span>' : ""}</div>`;
     }
     if (trainError) html += `<div class="mini-sub late">${esc(trainError)}</div>`;
     el.innerHTML = html;
@@ -507,31 +517,70 @@
   setInterval(updateTrain, ZUG.alleSekunden * 1000);
   setInterval(renderTrain, 15000); // Countdown „in X Min“ weiterzählen
 
-  // ---------- Raumklima / Lüftungsempfehlung ----------
-  // Sobald ein Sensor angebunden ist, wird setRaumklima({ feuchte, co2, temp }) aufgerufen.
-  function lueftungsTipp(feuchte, co2) {
-    if (co2 != null && co2 >= 1400) return { text: "Dringend lüften! 🪟", cls: "late" };
-    if ((co2 != null && co2 >= 1000) || (feuchte != null && feuchte >= 60)) return { text: "Bitte lüften! 🪟", cls: "late" };
-    if (feuchte != null && feuchte < 35) return { text: "Luft sehr trocken 💧", cls: "late" };
-    return { text: "Raumklima gut ✓", cls: "ok" };
+  // ---------- Lüftungsampel (Außenwetter + Luftqualität, ohne Sensor) ----------
+
+  // Absolute Feuchte in g/m³ – entscheidet, ob Lüften die Raumluft trockener macht
+  function absFeuchte(temp, rel) {
+    const sat = 6.112 * Math.exp((17.67 * temp) / (temp + 243.5));
+    return (sat * rel * 2.1674) / (273.15 + temp);
+  }
+  function aqiText(aqi) {
+    if (aqi <= 20) return "sehr gut";
+    if (aqi <= 40) return "gut";
+    if (aqi <= 60) return "mäßig";
+    if (aqi <= 80) return "schlecht";
+    if (aqi <= 100) return "sehr schlecht";
+    return "extrem schlecht";
   }
 
-  function setRaumklima(werte) {
+  async function updateAirQuality() {
+    const o = ORTE[0];
+    try {
+      const r = await fetch("https://air-quality-api.open-meteo.com/v1/air-quality"
+        + `?latitude=${o.lat}&longitude=${o.lon}&current=european_aqi,pm2_5&timezone=Europe%2FBerlin`, { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      luft = { aqi: d.current.european_aqi, pm25: d.current.pm2_5 };
+      try { localStorage.setItem("luft", JSON.stringify(luft)); } catch (e) {}
+    } catch (e) {
+      if (!luft) { try { luft = JSON.parse(localStorage.getItem("luft")); } catch (e2) {} }
+    }
+    renderLueften();
+  }
+
+  function lueftungsAmpel() {
+    const t = aussen.temperature_2m;
+    const rh = aussen.relative_humidity_2m;
+    const code = aussen.weather_code;
+    const regen = (aussen.precipitation || 0) > 0.2 || code >= 51;
+    const aqi = luft && typeof luft.aqi === "number" ? luft.aqi : null;
+
+    if (aqi != null && aqi > 80) return { farbe: "r", text: "Fenster zu lassen", grund: "Luft draußen " + aqiText(aqi) };
+    if (regen) return { farbe: "y", text: "Lieber später lüften", grund: "es regnet oder schneit" };
+    if (aqi != null && aqi > 60) return { farbe: "y", text: "Nur kurz lüften", grund: "Luft draußen " + aqiText(aqi) };
+    if (rh != null && absFeuchte(t, rh) >= absFeuchte(INNEN.temp, INNEN.feuchte)) {
+      return { farbe: "y", text: "Lieber später lüften", grund: "draußen feuchter als drinnen" };
+    }
+    if (t >= 25) return { farbe: "y", text: "Besser morgens/abends", grund: "draußen zu warm" };
+    if (t < 0) return { farbe: "g", text: "Kurz stoßlüften 🪟", grund: "3–5 Min reichen bei Frost" };
+    return { farbe: "g", text: "Jetzt gut zum Lüften 🪟", grund: t < 10 ? "5–10 Min stoßlüften" : "10–15 Min stoßlüften" };
+  }
+
+  function renderLueften() {
     const el = $("klima");
-    if (!werte) {
-      el.innerHTML = `<div class="mini-title">🏠 ${esc(RAUM)}</div><div class="mini-sub">Kein Sensor verbunden</div>`;
+    if (!aussen) {
+      el.innerHTML = `<div class="mini-title">🪟 Lüften</div><div class="mini-sub">wird geladen …</div>`;
       return;
     }
-    const teile = [];
-    if (werte.feuchte != null) teile.push(Math.round(werte.feuchte) + " %");
-    if (werte.co2 != null) teile.push(Math.round(werte.co2) + " ppm");
-    if (werte.temp != null) teile.push(deg(werte.temp));
-    const tipp = lueftungsTipp(werte.feuchte, werte.co2);
-    el.innerHTML = `<div class="mini-title">🏠 ${esc(RAUM)}</div>
-      <div class="mini-main">${teile.join(" · ")}</div>
-      <div class="mini-sub ${tipp.cls}">${tipp.text}</div>`;
+    const a = lueftungsAmpel();
+    const aqi = luft && typeof luft.aqi === "number" ? luft.aqi : null;
+    const luftZeile = aqi != null ? `Luftqualität ${aqiText(aqi)} (${Math.round(aqi)})` : "Luftqualität unbekannt";
+    el.innerHTML = `<div class="mini-title">🪟 Lüften · ${esc(ORTE[0].name)}</div>
+      <div class="mini-main small"><span class="dot ${a.farbe}"></span>${a.text}</div>
+      <div class="mini-sub">${esc(a.grund)}</div>
+      <div class="mini-sub">${luftZeile}</div>`;
   }
-  setRaumklima(null);
+  renderLueften();
 
   // ---------- Automatisch neu laden, wenn die Seite auf GitHub geändert wurde ----------
   let pageHash = null;
@@ -552,8 +601,7 @@
   }
   checkForUpdate();
   setInterval(checkForUpdate, UPDATE_CHECK_MINUTEN * 60 * 1000);
- 
-  
+
   // Handy/Tablet war gesperrt oder im Hintergrund → beim Zurückkommen sofort aktualisieren
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
