@@ -552,7 +552,8 @@
   }
   checkForUpdate();
   setInterval(checkForUpdate, UPDATE_CHECK_MINUTEN * 60 * 1000);
-
+ 
+  
   // Handy/Tablet war gesperrt oder im Hintergrund → beim Zurückkommen sofort aktualisieren
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
