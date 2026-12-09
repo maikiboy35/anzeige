@@ -29,6 +29,7 @@
     --shadow: 0 1px 2px rgba(35, 48, 61, 0.05), 0 6px 20px rgba(35, 48, 61, 0.06);
     --ok: #2e8a57;
     --late: #c2561a;
+    --red: #d1342a;
   }
   /* Nacht (dunkel) – schaltet automatisch bei Sonnenuntergang um */
   body.dark {
@@ -47,6 +48,7 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
     --ok: #5cc98a;
     --late: #f08a5a;
+    --red: #ff6b5e;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -97,6 +99,7 @@
   .mini-main { font-size: 3.8vh; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 0.6vh; line-height: 1.15; }
   .mini-sub { font-size: 2.6vh; margin-top: 0.3vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .ok { color: var(--ok); }
+  .red { color: var(--red); }
   .late { color: var(--late); }
   .cancelled { text-decoration: line-through; color: var(--muted); }
   .dot { display: inline-block; width: 2.2vh; height: 2.2vh; border-radius: 50%; margin-right: 0.5vw; vertical-align: 0.15em; }
@@ -425,7 +428,9 @@
 
   async function fetchPlan() {
     const q = `fromPlace=${ZUG.von.lat},${ZUG.von.lon}&toPlace=${ZUG.nach.lat},${ZUG.nach.lon}`
-      + `&time=${encodeURIComponent(new Date().toISOString())}`;
+      // Eine Stunde zurück suchen, damit verspätete Fahrten (Plan-Abfahrt schon vorbei) dabei sind
+      + `&time=${encodeURIComponent(new Date(Date.now() - 60 * 60000).toISOString())}`
+      + `&numItineraries=10`;
     let versions = PLAN_VERSIONEN;
     try { const v = localStorage.getItem("transit-version"); if (v) versions = [v, ...PLAN_VERSIONEN.filter((x) => x !== v)]; } catch (e) {}
     let lastError = "keine Antwort";
@@ -451,10 +456,11 @@
       const want = norm(ZUG.linie);
       const hasLine = (it) => want && rideLegs(it).some((l) => norm(legName(l)).includes(want));
       const hasSev = (it) => rideLegs(it).some((l) => /SEV|ERSATZ/.test(norm(legName(l) + " " + (l.headsign || ""))));
-      let chosen = list.filter(hasLine);
-      if (!chosen.length) chosen = list.filter(hasSev);
+      let chosen = list.filter((it) => hasLine(it) || hasSev(it));
       if (!chosen.length) chosen = list;
-      itineraries = chosen;
+      // Nach tatsächlicher (Echtzeit-)Abfahrt sortieren
+      const start = (it) => new Date(rideLegs(it)[0].startTime).getTime();
+      itineraries = chosen.sort((x, y) => start(x) - start(y));
       trainError = null;
     } catch (e) {
       trainError = "Fahrplan nicht erreichbar (" + e.message + ")";
@@ -477,6 +483,11 @@
 
     const minutesLate = (actual, planned) => Math.round((new Date(actual) - new Date(planned || actual)) / 60000);
     const late = (m) => (m > 0 ? ` <span class="late">+${m}</span>` : "");
+    // Zeigt die tatsächlich erwartete Uhrzeit: grün = pünktlich, rot = verspätet
+    const zeitFarbig = (d, lateMin, realtime) => {
+      const cls = lateMin > 0 ? "red" : (realtime ? "ok" : "");
+      return `<span class="${cls}">${uhr(d)}</span>`;
+    };
     const describe = (it) => {
       const legs = rideLegs(it);
       const first = legs[0], last = legs[legs.length - 1];
@@ -484,6 +495,9 @@
         first,
         dep: new Date(first.scheduledStartTime || first.startTime),
         arr: new Date(last.scheduledEndTime || last.endTime),
+        depReal: new Date(first.startTime),
+        arrReal: new Date(last.endTime),
+        realtime: !!(first.realTime || last.realTime),
         depLate: minutesLate(first.startTime, first.scheduledStartTime),
         arrLate: minutesLate(last.endTime, last.scheduledEndTime),
         cancelled: !!(it.cancelled || legs.some((l) => l.cancelled)),
@@ -502,7 +516,9 @@
     if (a.changes > 0) sub += " · " + a.changes + "× umsteigen";
 
     let html = `<div class="mini-title">${a.isBus ? "🚌" : "🚆"} ${esc(a.name)} → ${esc(kurz(ZUG.nach.name))}</div>
-      <div class="mini-main"><span class="${a.cancelled ? "cancelled" : ""}">${uhr(a.dep)}${late(a.depLate)} → ${uhr(a.arr)}${late(a.arrLate)}</span></div>
+      <div class="mini-main">${a.cancelled
+        ? `<span class="cancelled">${uhr(a.dep)} → ${uhr(a.arr)}</span>`
+        : `${zeitFarbig(a.depReal, a.depLate, a.realtime)} → ${zeitFarbig(a.arrReal, a.arrLate, a.realtime)}`}</div>
       <div class="mini-sub">${sub}</div>`;
     if (a.isBus && a.stop) html += `<div class="mini-sub">ab ${esc(a.stop)}</div>`;
     if (next[1]) {
