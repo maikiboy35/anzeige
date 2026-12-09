@@ -109,12 +109,12 @@
   .mini-main.small { font-size: 3.3vh; }
   .clock {
     font-weight: 800;
-    font-size: 20vh;
-    line-height: 0.9;
+    font-size: 25vh;
+    line-height: 0.88;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
-  .clock .sec { font-size: 0.32em; font-weight: 600; color: var(--muted); margin-left: 0.12em; }
+  .clock .sec { font-size: 0.28em; font-weight: 600; color: var(--muted); margin-left: 0.12em; }
   .head-right { display: flex; align-items: center; justify-content: center; gap: 1.4vw; margin-top: 0.8vh; }
   .date { font-size: 4.4vh; font-weight: 800; }
   .week {
@@ -132,28 +132,28 @@
     background: var(--card);
     border-radius: 2.4vh;
     box-shadow: var(--shadow);
-    padding: 2.2vh 1.8vw;
+    padding: 1.7vh 1.6vw;
     display: flex;
     flex-direction: column;
-    gap: 1.8vh;
+    gap: 1.2vh;
     min-height: 0;
     transition: background 1.5s ease;
   }
-  .place { font-size: 2.8vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+  .place { font-size: 2.3vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
   .now { display: flex; align-items: center; gap: 1.4vw; }
-  .now-icon { font-size: 10vh; line-height: 1; }
-  .now-temp { font-size: 10vh; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-  .now-desc { font-size: 3vh; font-weight: 800; }
-  .now-sub { font-size: 2.3vh; color: var(--muted); font-weight: 600; margin-top: 0.3vh; }
+  .now-icon { font-size: 7.5vh; line-height: 1; }
+  .now-temp { font-size: 7.5vh; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .now-desc { font-size: 2.6vh; font-weight: 800; }
+  .now-sub { font-size: 2.1vh; color: var(--muted); font-weight: 600; margin-top: 0.3vh; }
   .max { color: var(--warm); }
   .min { color: var(--cold); margin-left: 0.4vw; }
 
   .facts {
     display: flex;
     justify-content: space-between;
-    font-size: 2.3vh;
+    font-size: 2.1vh;
     font-weight: 700;
-    padding: 1.2vh 0;
+    padding: 0.8vh 0;
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     font-variant-numeric: tabular-nums;
@@ -161,19 +161,51 @@
   .facts span { color: var(--muted); font-weight: 600; margin-right: 0.3vw; }
 
   .hours { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; }
-  .hour-time { font-size: 2.1vh; color: var(--muted); font-weight: 700; }
-  .hour-icon { font-size: 4.2vh; line-height: 1.25; }
-  .hour-temp { font-size: 2.8vh; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .rain { font-size: 1.8vh; color: var(--cold); font-weight: 700; min-height: 2.2vh; }
+  .hour-time { font-size: 1.9vh; color: var(--muted); font-weight: 700; }
+  .hour-icon { font-size: 3.4vh; line-height: 1.2; }
+  .hour-temp { font-size: 2.4vh; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .rain { font-size: 1.7vh; color: var(--cold); font-weight: 700; min-height: 2vh; }
 
   .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6vw; margin-top: auto; }
-  .day { text-align: center; padding: 1vh 0.3vw; border-radius: 1.5vh; background: var(--tile); transition: background 1.5s ease; }
+  .day { text-align: center; padding: 0.7vh 0.3vw; border-radius: 1.5vh; background: var(--tile); transition: background 1.5s ease; }
   .day.today { background: var(--tile-today); }
-  .day-name { font-size: 2.2vh; font-weight: 800; }
-  .day-icon { font-size: 4vh; line-height: 1.3; }
-  .day-temps { font-size: 2.3vh; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .day-name { font-size: 2vh; font-weight: 800; }
+  .day-icon { font-size: 3.3vh; line-height: 1.2; }
+  .day-temps { font-size: 2.1vh; font-weight: 700; font-variant-numeric: tabular-nums; }
 
   .loading { color: var(--muted); font-size: 2.6vh; margin: auto; }
+
+  /* Fest-Banner unter Datum/KW */
+  .fest {
+    margin-top: 1vh;
+    font-size: 2.8vh;
+    font-weight: 800;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.5vh 1.6vw;
+    border-radius: 999px;
+  }
+  .fest[hidden] { display: none; }
+
+  /* Themen für Feiertage und Geburtstage */
+  body[data-fest="weihnachten"] { --bg-top: #f7e4e2; --accent: #b8282f; --accent-soft: rgba(184, 40, 47, 0.10); --tile-today: rgba(184, 40, 47, 0.10); }
+  body.dark[data-fest="weihnachten"] { --bg-top: #2a1215; --accent: #f0868a; --accent-soft: rgba(240, 134, 138, 0.14); --tile-today: rgba(240, 134, 138, 0.14); }
+  body[data-fest="advent"] { --bg-top: #e5efe2; --accent: #2f7a45; --accent-soft: rgba(47, 122, 69, 0.10); --tile-today: rgba(47, 122, 69, 0.10); }
+  body.dark[data-fest="advent"] { --bg-top: #11221a; --accent: #7fcf98; --accent-soft: rgba(127, 207, 152, 0.13); --tile-today: rgba(127, 207, 152, 0.13); }
+  body[data-fest="silvester"] { --bg-top: #f1ead6; --accent: #a77d12; --accent-soft: rgba(167, 125, 18, 0.12); --tile-today: rgba(167, 125, 18, 0.12); }
+  body.dark[data-fest="silvester"] { --bg-top: #1f1a0c; --accent: #e6c35c; --accent-soft: rgba(230, 195, 92, 0.14); --tile-today: rgba(230, 195, 92, 0.14); }
+  body[data-fest="ostern"] { --bg-top: #eee8fb; --accent: #7354c4; --accent-soft: rgba(115, 84, 196, 0.10); --tile-today: rgba(115, 84, 196, 0.10); }
+  body.dark[data-fest="ostern"] { --bg-top: #1c1830; --accent: #b9a3f5; --accent-soft: rgba(185, 163, 245, 0.14); --tile-today: rgba(185, 163, 245, 0.14); }
+  body[data-fest="geburtstag"] { --bg-top: #fbe5ef; --accent: #c93f7e; --accent-soft: rgba(201, 63, 126, 0.10); --tile-today: rgba(201, 63, 126, 0.10); }
+  body.dark[data-fest="geburtstag"] { --bg-top: #2a1422; --accent: #f38fbf; --accent-soft: rgba(243, 143, 191, 0.14); --tile-today: rgba(243, 143, 191, 0.14); }
+
+  /* Dekoration (Schnee, Ballons, Funken …) hinter den Karten */
+  #deko { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .screen { position: relative; z-index: 1; }
+  .deko-item { position: absolute; top: -8vh; opacity: 0.55; animation: fall linear infinite; will-change: transform; }
+  .deko-item.rise { top: auto; bottom: -8vh; animation-name: rise; }
+  @keyframes fall { to { transform: translateY(118vh) rotate(200deg); } }
+  @keyframes rise { to { transform: translateY(-118vh) rotate(-25deg); } }
 
   .status { position: fixed; right: 2vw; bottom: 0.8vh; font-size: 1.6vh; color: var(--muted); }
   .status.warn { color: #c2611f; font-weight: 700; }
@@ -190,6 +222,7 @@
 </style>
 </head>
 <body>
+<div id="deko" aria-hidden="true"></div>
 <div class="screen">
   <header class="head">
     <div class="mini left" id="klima"></div>
@@ -199,6 +232,7 @@
         <div class="date" id="date">&nbsp;</div>
         <div class="week" id="week">KW --</div>
       </div>
+      <div class="fest" id="fest" hidden></div>
     </div>
     <div class="mini right" id="zug"><div class="mini-title">🚆 Fahrplan</div><div class="mini-sub">wird geladen …</div></div>
   </header>
@@ -217,9 +251,19 @@
     von:  { name: "Straubing",      lat: 48.8759, lon: 12.5808 },  // Bahnhof Straubing
     nach: { name: "Regensburg Hbf", lat: 49.0116, lon: 12.0998 },  // Regensburg Hbf
     linie: "RE 50",            // bevorzugte Linie (auch als Ersatzbus)
-    alleSekunden: 120          // Fahrplan neu holen (Transitous bittet um sparsame Abfragen)
+    alleSekunden: 60           // Fahrplan jede Minute neu holen
   };
-  const INNEN = { temp: 21, feuchte: 55 };  // angenommenes Raumklima für die Lüftungsampel
+  const INNEN = { temp: 21, feuchte: 55 };
+  const GEBURTSTAGE = [
+    { name: "Timo",          tag: 15, monat: 1 },
+    { name: "Maiks Mama",    tag: 2,  monat: 2 },
+    { name: "Lillys Mama",   tag: 13, monat: 2 },
+    { name: "Pauline",       tag: 30, monat: 4 },
+    { name: "Lilly",         tag: 20, monat: 8 },
+    { name: "Maik & Laura",  tag: 7,  monat: 10 },
+    { name: "Maiks Papa",    tag: 10, monat: 12 },
+    { name: "Lillys Papa",   tag: 16, monat: 12 }
+  ];  // angenommenes Raumklima für die Lüftungsampel
   const WETTER_ALLE_MINUTEN = 15;   // Wetter neu holen
   const UPDATE_CHECK_MINUTEN = 5;   // prüfen, ob es eine neue Version der Seite gibt
   // =========================================================
@@ -232,6 +276,119 @@
   const deg = (v) => Math.round(v) + "°";
   const hhmm = (iso) => iso.slice(11, 16);
   const timeOf = (ms) => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+
+  // ---------- Feiertage, Geburtstage und Themen ----------
+  function ostersonntag(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, month - 1, day);
+  }
+
+  // Feiertage in Bayern (plus Heiligabend und Silvester)
+  function feiertage(y) {
+    const o = ostersonntag(y);
+    const plus = (n) => new Date(o.getFullYear(), o.getMonth(), o.getDate() + n);
+    const fix = (m, d) => new Date(y, m - 1, d);
+    return [
+      { d: fix(1, 1),   theme: "silvester",   gruss: `🥂 Frohes neues Jahr ${y}!` },
+      { d: fix(1, 6),   theme: "feiertag",    gruss: "👑 Heute ist Heilige Drei Könige" },
+      { d: plus(-2),    theme: "ostern",      gruss: "✝️ Heute ist Karfreitag" },
+      { d: plus(-1),    theme: "ostern",      gruss: "🐣 Morgen ist Ostern!" },
+      { d: o,           theme: "ostern",      gruss: "🐣 Frohe Ostern!" },
+      { d: plus(1),     theme: "ostern",      gruss: "🐰 Frohe Ostern!" },
+      { d: fix(5, 1),   theme: "feiertag",    gruss: "🌷 Heute ist Tag der Arbeit" },
+      { d: plus(39),    theme: "feiertag",    gruss: "☁️ Heute ist Christi Himmelfahrt" },
+      { d: plus(49),    theme: "feiertag",    gruss: "🕊️ Frohe Pfingsten!" },
+      { d: plus(50),    theme: "feiertag",    gruss: "🕊️ Heute ist Pfingstmontag" },
+      { d: plus(60),    theme: "feiertag",    gruss: "⛪ Heute ist Fronleichnam" },
+      { d: fix(8, 15),  theme: "feiertag",    gruss: "⛪ Heute ist Mariä Himmelfahrt" },
+      { d: fix(10, 3),  theme: "feiertag",    gruss: "🇩🇪 Tag der Deutschen Einheit" },
+      { d: fix(11, 1),  theme: "feiertag",    gruss: "🕯️ Heute ist Allerheiligen" },
+      { d: fix(12, 24), theme: "weihnachten", gruss: "🎄 Heute ist Heiligabend – Frohe Weihnachten!" },
+      { d: fix(12, 25), theme: "weihnachten", gruss: "🎄 Frohe Weihnachten!" },
+      { d: fix(12, 26), theme: "weihnachten", gruss: "🎄 Frohe Weihnachten!" },
+      { d: fix(12, 31), theme: "silvester",   gruss: `🎆 Guten Rutsch ins Jahr ${y + 1}!` }
+    ];
+  }
+
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+  function festInfo(now) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const lines = [];
+    let theme = null;
+
+    // Geburtstag heute?
+    const heute = GEBURTSTAGE.filter((g) => g.tag === today.getDate() && g.monat === today.getMonth() + 1);
+    heute.forEach((g) => lines.push(`🎂 Heute ${/&| und /.test(g.name) ? "haben" : "hat"} ${g.name} Geburtstag!`));
+    if (heute.length) theme = "geburtstag";
+
+    // Feiertag heute?
+    const f = feiertage(today.getFullYear()).find((x) => sameDay(x.d, today));
+    if (f) { lines.push(f.gruss); if (!theme) theme = f.theme; }
+
+    // Adventszeit: Countdown bis Heiligabend
+    if (!f && today.getMonth() === 11 && today.getDate() < 24) {
+      const n = 24 - today.getDate();
+      lines.push(n === 1 ? "🕯️ Morgen ist Heiligabend!" : `🕯️ Noch ${n} Tage bis Heiligabend`);
+      if (!theme) theme = "advent";
+    }
+
+    // Nächster Geburtstag in den kommenden 7 Tagen
+    if (!heute.length) {
+      let best = null;
+      GEBURTSTAGE.forEach((g) => {
+        let d = new Date(today.getFullYear(), g.monat - 1, g.tag);
+        if (d < today) d = new Date(today.getFullYear() + 1, g.monat - 1, g.tag);
+        const tage = Math.round((d - today) / 86400000);
+        if (tage >= 1 && tage <= 7 && (!best || tage < best.tage)) best = { tage, namen: [g.name] };
+        else if (best && tage === best.tage) best.namen.push(g.name);
+      });
+      if (best) {
+        const wann = best.tage === 1 ? "Morgen" : `In ${best.tage} Tagen`;
+        lines.push(`🎁 ${wann} Geburtstag: ${best.namen.join(" & ")}`);
+      }
+    }
+    return { theme, lines: lines.slice(0, 2) };
+  }
+
+  const DEKO = {
+    weihnachten: { items: ["❄️", "❅", "❆"], n: 18, dir: "fall" },
+    advent:      { items: ["❄️", "❅"], n: 8, dir: "fall" },
+    silvester:   { items: ["✨", "🎆", "🎇", "⭐"], n: 14, dir: "rise" },
+    ostern:      { items: ["🥚", "🐣", "🌷", "🐰"], n: 12, dir: "fall" },
+    geburtstag:  { items: ["🎈", "🎉", "🎊", "🎈"], n: 16, dir: "rise" }
+  };
+
+  function renderDeko(theme) {
+    const box = $("deko");
+    const cfg = DEKO[theme];
+    if (!cfg) { box.innerHTML = ""; return; }
+    let html = "";
+    for (let i = 0; i < cfg.n; i++) {
+      const dur = 14 + Math.random() * 16;
+      html += `<span class="deko-item ${cfg.dir}" style="left:${(Math.random() * 100).toFixed(1)}%;`
+        + `font-size:${(2.5 + Math.random() * 2.5).toFixed(1)}vh;animation-duration:${dur.toFixed(1)}s;`
+        + `animation-delay:${(-Math.random() * dur).toFixed(1)}s">${cfg.items[i % cfg.items.length]}</span>`;
+    }
+    box.innerHTML = html;
+  }
+
+  let festKey = "";
+  function updateFest(now) {
+    const info = festInfo(now);
+    const key = (info.theme || "") + "|" + info.lines.join("|");
+    if (key === festKey) return;
+    festKey = key;
+    if (info.theme) document.body.dataset.fest = info.theme;
+    else delete document.body.dataset.fest;
+    const el = $("fest");
+    el.hidden = !info.lines.length;
+    el.textContent = info.lines.join("  ·  ");
+    renderDeko(info.theme);
+  }
 
   // ---------- Uhr, Datum, Kalenderwoche ----------
   function isoWeek(d) {
@@ -251,6 +408,7 @@
     });
     $("week").textContent = "KW " + isoWeek(now);
     updateTheme(now);
+    if (now.getSeconds() === 0 || !festKey) updateFest(now);
   }
 
   // ---------- Tag/Nacht nach echtem Sonnenauf- und -untergang ----------
